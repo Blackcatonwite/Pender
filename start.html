@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Запуск мини-сервиса</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%; overflow-x:hidden;}
+  body{
+    margin:0;
+    max-width:100vw;
+    overflow-x:hidden;
+    background:#0d0f14;
+    color:#eef0f5;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.55;
+    font-size:16px;
+  }
+
+  .bg{ position:fixed; inset:0; z-index:-1; overflow:hidden; }
+  .bg span{ position:absolute; border-radius:50%; filter:blur(70px); opacity:0.35; }
+  .bg .b1{ width:60vw; height:60vw; max-width:500px; max-height:500px; top:-15%; left:-15%; background:#6366f1; }
+  .bg .b2{ width:55vw; height:55vw; max-width:450px; max-height:450px; top:20%; right:-20%; background:#ec4899; }
+  .bg .b3{ width:50vw; height:50vw; max-width:420px; max-height:420px; bottom:-10%; left:5%; background:#14b8a6; }
+
+  header{ padding:36px 20px 18px; text-align:center; }
+  header h1{
+    font-size:clamp(1.5rem,6vw,2rem); margin:0 0 8px; font-weight:800; letter-spacing:-0.02em;
+    background:linear-gradient(90deg,#a5b4fc,#f0abfc,#67e8f9);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  header p{ color:#9aa0b4; max-width:520px; margin:0 auto; font-size:0.95rem; padding:0 8px; }
+
+  nav.tabs{
+    position:sticky; top:0; z-index:20; padding:10px 0;
+    background:rgba(13,15,20,0.75);
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .tabs-scroll{ display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:2px 16px; scrollbar-width:none; }
+  .tabs-scroll::-webkit-scrollbar{display:none;}
+  .tab-btn{
+    flex:0 0 auto; display:flex; align-items:center; gap:6px;
+    padding:9px 14px; border-radius:999px;
+    border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.05);
+    color:#c4c9d8; font-size:0.83rem; font-weight:600; white-space:nowrap; cursor:pointer;
+    transition:all 0.2s ease;
+  }
+  .tab-btn svg{ width:15px; height:15px; flex:0 0 auto; }
+  .tab-btn.active{ background:linear-gradient(135deg,#818cf8,#e879f9); color:#0d0f14; border-color:transparent; }
+
+  main{ width:100%; max-width:640px; margin:0 auto; padding:20px 16px 90px; }
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fade 0.25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  h2.htitle{
+    font-size:1.25rem; font-weight:800; margin:0 0 4px; letter-spacing:-0.01em;
+    display:flex; align-items:center; gap:10px;
+  }
+  h2.htitle svg{ width:24px; height:24px; flex:0 0 auto; color:#c4b5fd; }
+  p.hsub{ color:#9aa0b4; font-size:0.9rem; margin:0 0 18px; }
+
+  .glass{
+    background:rgba(255,255,255,0.055);
+    backdrop-filter:blur(14px) saturate(160%); -webkit-backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.10); border-radius:20px; padding:18px; margin-bottom:14px;
+    box-shadow:0 6px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.06);
+    overflow:hidden; word-wrap:break-word; overflow-wrap:anywhere;
+  }
+  .glass h3{ margin:0 0 4px; font-size:1rem; font-weight:700; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px; }
+  .glass h3 a{ color:#a5b4fc; text-decoration:none; }
+  .glass h3 a:hover{ color:#c4b5fd; }
+  .glass p{ margin:6px 0 0; color:#b8bdd0; font-size:0.9rem; }
+  .glass .meta{ margin-top:8px; font-size:0.78rem; color:#767c90; }
+  .chip{
+    display:inline-block; font-size:0.78rem; font-weight:700; padding:3px 10px; border-radius:999px;
+    background:linear-gradient(135deg,rgba(129,140,248,0.25),rgba(232,121,249,0.25)); color:#e0d8ff; white-space:nowrap;
+  }
+
+  .rows{ margin:10px 0; }
+  .row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .row:last-child{ border-bottom:none; }
+  .row .l{ flex:1; min-width:0; color:#d3d7e4; font-size:0.9rem; }
+  .row .v{ white-space:nowrap; font-weight:700; color:#fff; font-size:0.92rem; }
+  .row.total .l, .row.total .v{ color:#a5f3fc; font-weight:800; }
+  .row.total{ border-top:2px solid rgba(165,243,252,0.4); border-bottom:none; margin-top:4px; padding-top:12px; }
+
+  .note{
+    background:rgba(251,191,36,0.08); border:1px solid rgba(251,191,36,0.25); border-radius:16px;
+    padding:14px 16px; font-size:0.87rem; color:#fde68a; margin:14px 0;
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  .note svg{ width:18px; height:18px; flex:0 0 auto; margin-top:2px; color:#fbbf24; }
+  .note b{ color:#fbbf24; }
+
+  ul.checklist{ list-style:none; padding:0; margin:14px 0; }
+  ul.checklist li{
+    padding:12px 14px; background:rgba(255,255,255,0.04); border-left:3px solid #a78bfa;
+    border-radius:10px; margin-bottom:8px; font-size:0.88rem; color:#c4c9d8;
+  }
+  ul.checklist li b{ color:#e9d5ff; }
+
+  .subhead{ font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:#7c8299; margin:20px 0 8px; font-weight:700; }
+
+  footer{ text-align:center; color:#4a4f61; font-size:0.78rem; padding:20px 16px 40px; }
+</style>
+</head>
+<body>
+
+<!-- ICON SPRITE -->
+<svg style="display:none">
+<defs>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/><path d="M2 10h20"/>
+  </symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+  </symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+  </symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+  </symbol>
+  <symbol id="i-droplet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.7l5.7 6.6a8 8 0 1 1-11.4 0z"/>
+  </symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9.5l9-7 9 7V20a1 1 0 0 1-1 1h-4v-8H9v8H5a1 1 0 0 1-1-1z"/>
+  </symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>
+  </symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+  </symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2 1 21h22z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  </symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>
+  </symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 22V4c3-1.5 6-1.5 9 0s6 1.5 9 0v11c-3 1.5-6 1.5-9 0s-6-1.5-9 0"/>
+  </symbol>
+</defs>
+</svg>
+
+<div class="bg"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+
+<header>
+  <h1>Запуск мини-сервиса</h1>
+  <p>Плоттер · стёкла · ремонт телефонов · аренда · ФОП. Бюджет 54 000 ₴ — листай категории.</p>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-scroll" id="tabsScroll">
+    <button class="tab-btn active" data-tab="t0"><svg><use href="#i-wallet"/></svg>Бюджет</button>
+    <button class="tab-btn" data-tab="t1"><svg><use href="#i-layers"/></svg>Плоттер</button>
+    <button class="tab-btn" data-tab="t2"><svg><use href="#i-shield"/></svg>Стёкла</button>
+    <button class="tab-btn" data-tab="t3"><svg><use href="#i-tool"/></svg>Инструмент</button>
+    <button class="tab-btn" data-tab="t4"><svg><use href="#i-phone"/></svg>Экраны</button>
+    <button class="tab-btn" data-tab="t5"><svg><use href="#i-droplet"/></svg>Расходники</button>
+    <button class="tab-btn" data-tab="t6"><svg><use href="#i-home"/></svg>Аренда</button>
+    <button class="tab-btn" data-tab="t7"><svg><use href="#i-clipboard"/></svg>ФОП / налоги</button>
+    <button class="tab-btn" data-tab="t8"><svg><use href="#i-repeat"/></svg>План Б</button>
+    <button class="tab-btn" data-tab="t9"><svg><use href="#i-users"/></svg>17 лет вдвоём</button>
+    <button class="tab-btn" data-tab="t10"><svg><use href="#i-bulb"/></svg>Советы</button>
+    <button class="tab-btn" data-tab="t11"><svg><use href="#i-flag"/></svg>Заключение</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- TAB 0: БЮДЖЕТ -->
+  <section class="panel active" id="t0">
+    <h2 class="htitle"><svg><use href="#i-wallet"/></svg>Стартовый бюджет</h2>
+    <p class="hsub">54 000 ₴ на оборудование и запуск — распределение по категориям.</p>
+
+    <div class="glass">
+      <div class="rows">
+        <div class="row"><span class="l">Плоттер для гидрогелевой плёнки (опт)</span><span class="v">14 000 ₴</span></div>
+        <div class="row"><span class="l">Плёнки + расходники к плоттеру</span><span class="v">3 500 ₴</span></div>
+        <div class="row"><span class="l">Базовый набор инструмента</span><span class="v">5 000 ₴</span></div>
+        <div class="row"><span class="l">Защитные стёкла (стартовая партия)</span><span class="v">5 000 ₴</span></div>
+        <div class="row"><span class="l">Экраны на ходовые модели (3–4 шт)</span><span class="v">15 000 ₴</span></div>
+        <div class="row"><span class="l">Расходники / химия / упаковка</span><span class="v">2 500 ₴</span></div>
+        <div class="row"><span class="l">Вывеска / визитки / витрина-мини</span><span class="v">2 000 ₴</span></div>
+        <div class="row"><span class="l">Резерв (форс-мажор, доставка, брак)</span><span class="v">7 000 ₴</span></div>
+        <div class="row total"><span class="l">ИТОГО</span><span class="v">54 000 ₴</span></div>
+      </div>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Важно:</b> плоттер — 26% бюджета. Если хочется подушки безопасности — открой вкладку «План Б»: запуск без плоттера в первый месяц.</span></div>
+
+    <div class="subhead">Бюджет с учётом аренды — 2 сценария</div>
+
+    <div class="glass">
+      <h3>Сценарий A — рынок с акцией (Ирпень)</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Аренда 15+ м², первые 3 месяца по акции</span><span class="v">0 ₴</span></div>
+        <div class="row"><span class="l">Коммуналка/электричество (1 мес)</span><span class="v">1 500 ₴</span></div>
+        <div class="row"><span class="l">Оборудование, стёкла, инструмент, экраны</span><span class="v">52 500 ₴</span></div>
+        <div class="row total"><span class="l">ИТОГО на старт</span><span class="v">54 000 ₴</span></div>
+      </div>
+      <p>С 4-го месяца — обычная аренда за счёт первой прибыли.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Сценарий B — обычная аренда (Буча)</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Аренда 12 м², 7 000 ₴ × 2 (первый + депозит)</span><span class="v">14 000 ₴</span></div>
+        <div class="row"><span class="l">Оборудование (без плоттера — см. План Б)</span><span class="v">33 000 ₴</span></div>
+        <div class="row"><span class="l">Резерв на коммуналку/непредвиденное</span><span class="v">7 000 ₴</span></div>
+        <div class="row total"><span class="l">ИТОГО на старт</span><span class="v">54 000 ₴</span></div>
+      </div>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Вывод:</b> в Киеве (от 300–550 ₴/м²) на 54 000 ₴ аренда + оборудование не сходятся вообще. Область (Ирпень/Буча, 200–580 ₴/м² или акция с бесплатными месяцами) — реалистичный старт.</span></div>
+  </section>
+
+  <!-- TAB 1: ПЛОТТЕР -->
+  <section class="panel" id="t1">
+    <h2 class="htitle"><svg><use href="#i-layers"/></svg>Плоттер для гидрогелевой плёнки</h2>
+    <p class="hsub">Не нужно закупать плёнки под каждую модель — вырезает по базе (5000+ моделей). Окупается за 40–60 продаж.</p>
+
+    <div class="glass">
+      <h3><a href="https://masterclub.com.ua/48339-plotter-hoco-g100/" target="_blank">Плоттер Hoco G100</a><span class="chip">14 233 ₴</span></h3>
+      <p>Оптовый склад MasterClub (Одесса). Мелкооптовая цена доступна сразу, без порога закупки.</p>
+      <div class="meta">masterclub.com.ua</div>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://masterclub.com.ua/33679-plotter-aida-a-667a/" target="_blank">Плоттер AIDA A-667A</a><span class="chip">по запросу</span></h3>
+      <p>Компактный, погрешность реза ±0.1мм, для маленькой точки/островка. Wi-Fi обновление базы моделей.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://prom.ua/p2025724168-plotter-sunshine-y22.html" target="_blank">Плоттер Sunshine Y22 Ultra</a><span class="chip">17 599 ₴</span></h3>
+      <p>До 12.9", безлимитная резка без оплаты за ролик. Хорошая репутация бренда среди мастеров.</p>
+      <div class="meta">Prom.ua, магазин VNGSM</div>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://ncase.ua/ru/plotter" target="_blank">Плоттер Proove / BLADE</a><span class="chip">≈14 500–16 500 ₴</span></h3>
+      <p>Премиум: лезвие из алюминия, гарантия 12 мес, готовый комплект (коврик, лопатка, 10 плёнок). Оптовый прайс — после регистрации на сайте.</p>
+    </div>
+
+    <div class="subhead">Плёнки к плоттеру</div>
+    <div class="glass">
+      <h3><a href="https://vseplus.com/product/instrumenty-i-oborudovanie/362-gidrogelevye-plenki" target="_blank">Ролик Sunshine SS-057 (120×180мм)</a><span class="chip">≈4 700 ₴/рулон</span></h3>
+      <p>Один рулон = десятки вырезанных плёнок. Лопатку, коврик и комплект для поклейки берите там же на ncase.ua.</p>
+    </div>
+  </section>
+
+  <!-- TAB 2: СТЁКЛА -->
+  <section class="panel" id="t2">
+    <h2 class="htitle"><svg><use href="#i-shield"/></svg>Защитные стёкла (опт)</h2>
+    <p class="hsub">Небольшая партия под ходовые модели (iPhone 11–15, Samsung A-серия, Redmi Note) — остальное закроет плоттер.</p>
+
+    <div class="glass">
+      <h3><a href="http://trade-opt.com.ua/zashitnye-stekla" target="_blank">Trade-Opt — Full Glue Premium</a><span class="chip">от $0.40/шт</span></h3>
+      <p>Отправка в день заказа, есть дропшиппинг — можно тестировать спрос без больших закупок.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://glassoptom.com.ua/" target="_blank">GlassOptom</a><span class="chip">опт-прайс на сайте</span></h3>
+      <p>2.5D full glue, 2.5D/3D по периметру, эксклюзивные 5D на пластине. Доставка по всей Украине.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://smartopt.in.ua/zashitnye-stekla/" target="_blank">Smartopt.in.ua</a><span class="chip">опт + дропшиппинг</span></h3>
+      <p>Заточен под владельцев сервисных центров — цены рассчитаны на регулярные закупки.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://masterclub.com.ua/zaschitnye-stekla-5d-10d-top/" target="_blank">MasterClub — 5D/10D, ARC, Privacy</a><span class="chip">опт-прайс на сайте</span></h3>
+      <p>Тот же поставщик, что и плоттер — можно объединить доставку и сэкономить на логистике.</p>
+    </div>
+  </section>
+
+  <!-- TAB 3: ИНСТРУМЕНТ -->
+  <section class="panel" id="t3">
+    <h2 class="htitle"><svg><use href="#i-tool"/></svg>Инструмент для ремонта</h2>
+    <p class="hsub">На старте — база, докупать по мере роста заказов.</p>
+
+    <div class="glass">
+      <h3><a href="https://uparts.in.ua/dlya-remonta" target="_blank">UParts — «Для ремонта»</a><span class="chip">от 25 ₴/позиция</span></h3>
+      <p>Паяльное оборудование, клеи (B7000 — 65₴), праймер 3M, ручной инструмент, микроскопы, тестеры. Есть готовые «Наборы для ремонта».</p>
+      <div class="meta">Киев, доставка по Украине</div>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://www.aks.ua/catalog/vspomogatelnyi-instrument/" target="_blank">AKS.ua — вспомогательный инструмент</a><span class="chip">розница/опт</span></h3>
+      <p>Бренды AxTools, Jakemy, Qianli, MECHANIC, Sunshine, Baku. Тот же магазин, где ты берёшь экраны — можно заказать одним чеком.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://electronoff.ua/instrument-dlya-remonta-mobilnyh-ustrojstv" target="_blank">Electronoff — наборы для разборки</a><span class="chip">от ~500 ₴</span></h3>
+      <p>Готовые наборы 16–26 предметов (отвёртка + биты + шпатели + медиатор + присоска).</p>
+    </div>
+
+    <ul class="checklist">
+      <li><b>Минимум для старта:</b> отвёртки с битами, медиаторы, присоски, пинцеты, антистатический/термоковрик, паяльник/фен, клей B7000, скотч 3М/OCA, спиртовые салфетки, перчатки, лупа.</li>
+      <li><b>Можно отложить:</b> тринокулярный микроскоп (13 500+ ₴), осциллограф, тепловизор, программаторы — уровень «плата по чипам», не нужно в первый месяц.</li>
+    </ul>
+  </section>
+
+  <!-- TAB 4: ЭКРАНЫ -->
+  <section class="panel" id="t4">
+    <h2 class="htitle"><svg><use href="#i-phone"/></svg>Экраны / дисплеи</h2>
+    <p class="hsub">AKS.ua как источник оригинала — адекватный выбор, на экранах экономить нельзя.</p>
+
+    <div class="glass">
+      <h3><a href="https://uparts.ua/ru/categories/ekrany-dlya-telefoniv/" target="_blank">UParts — Экраны для телефонов</a><span class="chip">цены по моделям</span></h3>
+      <p>Apple/Samsung/Xiaomi, регулярно обновляется. Удобно сверять цены с AKS перед закупкой.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://flat-cable.com.ua/sotrudnichestvo/" target="_blank">Flat-cable.com.ua — сотрудничество</a><span class="chip">опт по договору</span></h3>
+      <p>9+ лет на рынке, прямые контракты с заводами. Второй поставщик про запас, когда на AKS нет модели.</p>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Совет:</b> на старте держи 3–4 самые ходовые модели в твоём регионе. Остальное — под заказ клиента, деньги вперёд.</span></div>
+  </section>
+
+  <!-- TAB 5: РАСХОДНИКИ -->
+  <section class="panel" id="t5">
+    <h2 class="htitle"><svg><use href="#i-droplet"/></svg>Расходники, химия, упаковка</h2>
+
+    <div class="glass">
+      <h3><a href="https://uparts.ua/ru/categories/klej/" target="_blank">UParts — Пены, герметики, клеи</a><span class="chip">от 65 ₴</span></h3>
+      <p>Клей B7000/T7000, праймер 3M, олеофобная жидкость для восстановления покрытия экрана.</p>
+    </div>
+
+    <div class="glass">
+      <h3><a href="https://complektuha.com.ua/" target="_blank">Complektuha (Одесса)</a><span class="chip">мелкий опт</span></h3>
+      <p>Стёкла тачскрина 4-в-1 с рамкой/OCA/поляризацией, устройства активации АКБ, курьерка по Одессе.</p>
+    </div>
+  </section>
+
+  <!-- TAB 6: АРЕНДА -->
+  <section class="panel" id="t6">
+    <h2 class="htitle"><svg><use href="#i-home"/></svg>Аренда — Киев / область</h2>
+    <p class="hsub">Для приёма клиентов хватает 10–15 м², для полноценной мастерской — до 30 м². Область в разы дешевле Киева.</p>
+
+    <div class="glass">
+      <h3>Ирпень — Центральный рынок<span class="chip">3 мес бесплатно</span></h3>
+      <p>Площади от 15 до 1000 м², с ремонтом: плитка, покрашенные стены, свет по точкам, розетки, кондиционер, вода/канализация в каждом помещении. Генератор, 500 паркомест.</p>
+      <p><b>Акция:</b> первые 50 арендаторов — 3 месяца арендных каникул. Мобильные аксессуары/электроника прямо в списке категорий рынка.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Ирпень — Автостроительный рынок, Антонова 1<span class="chip">200 ₴/м²</span></h3>
+      <p>От 14 до 85 м². При 14 м² — ≈2 800 ₴/мес, самый дешёвый вариант. Минус — профиль рынка авто/стройтоварный, трафик под телефоны придётся создавать самому.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Буча — ул. Вокзальная, 76д<span class="chip">7 000 ₴/мес</span></h3>
+      <p>12 м², проходное место рядом с Эпицентром и ТЦ «Ритейл Парк Буча». Оплата обычно первый + последний месяц.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Буча — ЖК «Бургундія», Садова 94<span class="chip">200–250 ₴/м²</span></h3>
+      <p>Фасадные помещения с ремонтом от 16 м². Плотная новая застройка — стабильный поток местных жителей.</p>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Про Киев:</b> островок в реальном ТЦ («Олимпийский» и подобные) — другая лига цен, тысячи гривен за м² + эксплуатационные платежи + залог. На 54 000 ₴ не заходит — держи как цель после раскрутки в области.</span></div>
+
+    <ul class="checklist">
+      <li><b>Уточняй на просмотре:</b> входит ли электричество в стоимость, какой залог (обычно 1–2 мес), есть ли ремонтные каникулы, разрешена ли вывеска, проходимость в будни/выходные.</li>
+      <li><b>Перед договором:</b> оформи ФОП с КВЭД 95.12 — без него многие рынки и ТЦ не подпишут договор.</li>
+    </ul>
+  </section>
+
+  <!-- TAB 7: ФОП / НАЛОГИ -->
+  <section class="panel" id="t7">
+    <h2 class="htitle"><svg><use href="#i-clipboard"/></svg>ФОП, налоги и касса</h2>
+    <p class="hsub">Отдельный от 54 000 ₴ поток расходов — платежи идут каждый месяц вне зависимости от прибыли.</p>
+
+    <div class="glass">
+      <h3>Шаг 1 — Регистрация<span class="chip">бесплатно</span></h3>
+      <p><b>Через «Дію»</b> — 15–30 мин на заявку, результат обычно быстрее 24 часов. Нужна ID-карта/загранпаспорт + КЭП (часто бесплатно через банк).</p>
+      <p><b>Через ЦНАП лично</b> — если нет ID-карты или КЭП. Тоже бесплатно, паспорт + ІПН.</p>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span>
+      <b>Партнёрство:</b> ФОП регистрируется на одного человека. Варианты для двоих:
+      <br>1) Один открывает ФОП, второй — официально наёмный работник.
+      <br>2) У каждого свой ФОП, между собой — письменная договорённость о долях.
+      <br>3) ТОВ на двоих с долями — надёжнее, но дольше и дороже в оформлении. Для старта на 54 000 ₴ — избыточно.
+      <br>Тебе 17 — подробный разбор именно для вашего возраста смотри во вкладке «17 лет вдвоём».
+    </span></div>
+
+    <div class="glass">
+      <h3>Шаг 2 — КВЭД</h3>
+      <p><b>95.12</b> — ремонт обладнання зв'язку (основной код для ремонта телефонов).</p>
+      <p><b>47.41 / 47.42</b> — розница компьютеров/периферии и телеком-оборудования (если продаёшь аксессуары, стёкла, плёнки как товар).</p>
+    </div>
+
+    <div class="subhead">Группа 2 vs Группа 3</div>
+
+    <div class="glass">
+      <h3>Группа 2 <span class="chip">рекомендую</span></h3>
+      <div class="rows">
+        <div class="row"><span class="l">Кому подходит</span><span class="v">работа с населением</span></div>
+        <div class="row"><span class="l">Единый налог</span><span class="v">1 729,40 ₴/мес</span></div>
+        <div class="row"><span class="l">Военный сбор</span><span class="v">864,70 ₴/мес</span></div>
+        <div class="row"><span class="l">ЕСВ «за себя»</span><span class="v">1 902,34 ₴/мес</span></div>
+        <div class="row"><span class="l">Лимит дохода/год</span><span class="v">7 211 598 ₴</span></div>
+        <div class="row"><span class="l">Наёмные работники</span><span class="v">до 10 чел.</span></div>
+        <div class="row"><span class="l">Отчётность</span><span class="v">1 раз в год</span></div>
+      </div>
+    </div>
+
+    <div class="glass">
+      <h3>Группа 3</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Кому подходит</span><span class="v">гибче, можно с юрлицами</span></div>
+        <div class="row"><span class="l">Единый налог</span><span class="v">5% от дохода (3% + НДС)</span></div>
+        <div class="row"><span class="l">Военный сбор</span><span class="v">1% от дохода</span></div>
+        <div class="row"><span class="l">ЕСВ «за себя»</span><span class="v">1 902,34 ₴/мес</span></div>
+        <div class="row"><span class="l">Лимит дохода/год</span><span class="v">10 091 049 ₴</span></div>
+        <div class="row"><span class="l">Наёмные работники</span><span class="v">без ограничений</span></div>
+        <div class="row"><span class="l">Отчётность</span><span class="v">ежеквартально</span></div>
+      </div>
+    </div>
+
+    <p style="color:#b8bdd0; font-size:0.9rem;">Для старта — <b style="color:#e9d5ff;">группа 2</b>: платежи фиксированные, легче планировать, отчётность раз в год.</p>
+
+    <div class="glass">
+      <h3>Итого фикс. платежей на группе 2 (2026)</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Единый налог</span><span class="v">1 729,40 ₴/мес</span></div>
+        <div class="row"><span class="l">Военный сбор</span><span class="v">864,70 ₴/мес</span></div>
+        <div class="row"><span class="l">ЕСВ (за себя)</span><span class="v">1 902,34 ₴/мес</span></div>
+        <div class="row total"><span class="l">ИТОГО в месяц</span><span class="v">4 496,44 ₴</span></div>
+        <div class="row"><span class="l">Итого в год</span><span class="v">53 957,28 ₴</span></div>
+      </div>
+      <p class="meta">ЕСВ технически раз в квартал (до 20 числа месяца после квартала). Единый налог и военный сбор — до 20 числа каждого месяца, на разные счета.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Шаг 4 — Касса: ПРРО обязателен</h3>
+      <p>Принимаешь наличные или карту — нужен программный РРО, чек на каждую операцию. Работает как приложение на телефоне/планшете.</p>
+      <p><a href="https://checkbox.ua/" target="_blank">Checkbox</a> — тот же сервис, что ты уже юзал для STEEM. Бесплатный тариф до 500 чеков/мес, дальше от <b>249 ₴/мес</b>.</p>
+      <p><a href="https://kasa.vchasno.com.ua/tariffs" target="_blank">Вчасно.Каса</a> — альтернатива, от 249 ₴/мес.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Шаг 5 — Счёт ФОП</h3>
+      <p>Отдельный предпринимательский счёт (не личная карта) — большинство банков открывают бесплатно (monobank, ПриватБанк и т.д.).</p>
+    </div>
+
+    <ul class="checklist">
+      <li><b>Календарь:</b> единый налог + военный сбор — до 20 числа каждого месяца · ЕСВ — до 20 числа после квартала · годовая декларация — 60 дней после конца года.</li>
+      <li><b>Штрафы:</b> за просрочку — штраф + пеня, растёт быстро при систематических задержках.</li>
+      <li><b>Бухгалтерия:</b> на старте можно вести самому (ПРРО + банковская выписка). При росте оборота — бухгалтер на аутсорсе, обычно 500–1500 ₴/мес.</li>
+    </ul>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Итого по деньгам:</b> 54 000 ₴ — на оборудование/аренду разово. Отдельно закладывай ~4 500 ₴/мес на налоги (группа 2) + 249 ₴/мес на кассу. Первый месяц реальных расходов ≈ 54 000 + 4 750 ₴.</span></div>
+  </section>
+
+  <!-- TAB 8: ПЛАН Б -->
+  <section class="panel" id="t8">
+    <h2 class="htitle"><svg><use href="#i-repeat"/></svg>План Б — подстраховка</h2>
+    <p class="hsub">Плоттер — самая крупная и самая «не срочная» покупка. Без него сервис уже работает: ремонт + стёкла + аксессуары.</p>
+
+    <div class="glass">
+      <h3>Месяц 1 — без плоттера</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Инструмент</span><span class="v">5 000 ₴</span></div>
+        <div class="row"><span class="l">Стёкла</span><span class="v">7 000 ₴</span></div>
+        <div class="row"><span class="l">Экраны</span><span class="v">20 000 ₴</span></div>
+        <div class="row"><span class="l">Расходники</span><span class="v">3 000 ₴</span></div>
+        <div class="row"><span class="l">Вывеска</span><span class="v">2 000 ₴</span></div>
+        <div class="row"><span class="l">Резерв</span><span class="v">17 000 ₴</span></div>
+        <div class="row total"><span class="l">ИТОГО</span><span class="v">54 000 ₴</span></div>
+      </div>
+      <p>Работаете на ремонте и стёклах, копите на плоттер отдельно.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Месяц 2 — докупка</h3>
+      <p>Покупаете плоттер (14–18 тыс ₴) уже с первой прибыли, без риска остаться без денег на аренду/расходники в первый месяц.</p>
+    </div>
+  </section>
+
+  <!-- TAB 9: 17 ЛЕТ ВДВОЁМ -->
+  <section class="panel" id="t9">
+    <h2 class="htitle"><svg><use href="#i-users"/></svg>17 лет вдвоём — что и как делать</h2>
+    <p class="hsub">В Украине с 16 лет можно легально открыть ФОП и вести бизнес. Есть нюансы — разбираю по шагам конкретно под вашу ситуацию.</p>
+
+    <div class="glass">
+      <h3>Можно ли в 17 открыть ФОП <span class="chip">да</span></h3>
+      <p>С 16 лет регистрация ФОП возможна при нотариально заверенном согласии <b>обоих родителей</b> (или опекуна / органа опіки та піклування, если родителей нет/лишены прав).</p>
+      <p class="meta">Правовая база: ст. 35 и 34 Цивільного кодексу України, ст. 18 Закону «Про держреєстрацію», ст. 164 Сімейного кодексу.</p>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Важный бонус:</b> с момента регистрации ФОП несовершеннолетний автоматически получает <b>полную гражданскую дееспособность</b> (эмансипация, ст. 35 ЦКУ). Это значит, что после регистрации ты сам, без дополнительных согласий родителей на каждую сделку, можешь подписывать договоры — включая договор аренды помещения.</span></div>
+
+    <div class="glass">
+      <h3>А если родители в разводе?</h3>
+      <p>Развод <b>не лишает родителя прав</b> — оба родителя сохраняют равные права и обязанности по отношению к ребёнку независимо от брака (ст. 141 Сімейного кодексу). Поэтому если родитель не лишён прав через суд — нотариальное согласие нужно от <b>обоих</b>, а не только от того, с кем ты живёшь.</p>
+      <p>Если второй родитель адекватен, но живёт отдельно — не проблема: он может оформить согласие у нотариуса в своём городе отдельно, приходить вместе не обязательно, донесёшь оба документа регистратору.</p>
+      <p>Если второй родитель отказывается или недоступен/неизвестно где — прямой нотариальный путь не сработает. Тогда: обращение в <b>орган опіки та піклування</b> (если местонахождение неизвестно) или получение полной дееспособности <b>через суд</b> (ч. 2 ст. 35 ЦКУ) без его согласия, если для этого есть основания.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Что подготовить</h3>
+      <ul class="checklist" style="margin:8px 0 0;">
+        <li>Нотариально заверенное <b>письменное согласие обоих родителей</b> на ведение предпринимательской деятельности (оформляется у нотариуса, недорого — обычно пара сотен-полтысячи ₴ за услугу).</li>
+        <li>Паспорт / ID-карта несовершеннолетнего.</li>
+        <li>РНОКПП (ІПН).</li>
+        <li>Свидетельство о рождении.</li>
+      </ul>
+    </div>
+
+    <div class="glass">
+      <h3>Как регистрировать</h3>
+      <p>Для несовершеннолетних самостоятельная онлайн-регистрация через «Дію» обычно недоступна/сложна — надёжнее идти <b>лично в ЦНАП</b> с полным пакетом документов (можно с родителем, чтобы подписать согласие прямо на месте, если оно ещё не оформлено у нотариуса).</p>
+      <p>Дальше всё как в обычной регистрации: подаёшь заявление о регистрации ФОП + заявление о переходе на единый налог (группа 2), получаешь выписку из ЕГР — обычно в течение суток.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Родители не отвечают по долгам</h3>
+      <p>Если согласие было дано законно (нотариально), родители <b>не несут финансовой ответственности</b> за долги и обязательства твоего ФОП. Налоги и отчётность — точно такие же, как у взрослого предпринимателя (см. вкладку «ФОП / налоги»).</p>
+    </div>
+
+    <div class="subhead">Как оформиться вдвоём с другом</div>
+
+    <div class="glass">
+      <h3>Вариант A — рекомендую<span class="chip">равное партнёрство</span></h3>
+      <p>Каждый оформляет <b>свой ФОП</b> (по согласию своих родителей). Между собой — простое письменное соглашение на бумаге: кто что вносит (деньги/оборудование/время), как делите прибыль, что делать, если один решит выйти из дела. Юридической силы «партнёрского договора между ФОП» как таковой немного, но подписанная бумага с двумя подписями сильно снижает риск споров.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Вариант B — один ФОП, второй в найме</h3>
+      <p>Один оформляет ФОП, второй — официально наёмный работник по трудовому договору. С 16 лет трудовой договор можно подписывать самостоятельно, без согласия родителей.</p>
+      <p><b>Важное ограничение:</b> пока учишься в колледже, рабочее время сокращено — <b>18 часов в неделю</b> в учебное время (вместо обычных 36 часов для 16–18 лет), и только на каникулах можно выйти на полные 36 часов/неделю. Это стоит учитывать при планировании смен напарника-студента.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Порядок действий по шагам</h3>
+      <div class="rows">
+        <div class="row"><span class="l">1. Родители обоих оформляют нотариальное согласие</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">2. Каждый подаёт документы в ЦНАП на регистрацию ФОП</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">3. Получаете выписку из ЕГР</span><span class="v">до 24 ч</span></div>
+        <div class="row"><span class="l">4. Открываете предпринимательский счёт в банке</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">5. Подписываете договор аренды (уже сами, как ФОП)</span><span class="v">—</span></div>
+        <div class="row"><span class="l">6. Регистрируете ПРРО (Checkbox) и начинаете работать</span><span class="v">—</span></div>
+      </div>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Про аренду до регистрации ФОП:</b> если договор аренды подписываете ещё до того, как оформили ФОП (то есть без эмансипации) — на такую «значну угоду» тоже нужно отдельное письменное согласие родителей. Проще и быстрее: сначала регистрируешь ФОП, потом со спокойной душой подписываешь аренду уже сам.</span></div>
+  </section>
+
+  <!-- TAB 10: СОВЕТЫ -->
+  <section class="panel" id="t10">
+    <h2 class="htitle"><svg><use href="#i-bulb"/></svg>Советы лично от меня</h2>
+    <p class="hsub">Полная последовательность действий от нуля до открытия — как я бы делал сам на вашем месте.</p>
+
+    <div class="glass">
+      <h3>Шаг за шагом — весь путь</h3>
+      <div class="rows">
+        <div class="row"><span class="l">1. Нотариальное согласие родителей (оба)</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">2. Регистрация ФОП через ЦНАП (каждому)</span><span class="v">1–2 дня</span></div>
+        <div class="row"><span class="l">3. Счёт ФОП в банке + ПРРО (Checkbox)</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">4. Просмотр 2–3 точек аренды вживую</span><span class="v">2–3 дня</span></div>
+        <div class="row"><span class="l">5. Договор аренды, ключи</span><span class="v">1 день</span></div>
+        <div class="row"><span class="l">6. Закупка: инструмент → стёкла → экраны</span><span class="v">3–5 дней (доставка)</span></div>
+        <div class="row"><span class="l">7. Вывеска, витрина, фото точки в соцсети</span><span class="v">параллельно</span></div>
+        <div class="row"><span class="l">8. Мягкое открытие, первые клиенты</span><span class="v">—</span></div>
+      </div>
+      <p class="meta">Плоттер — либо в этом же заходе, либо через План Б на 2-й месяц, в зависимости от того, попал ли ты в акцию по аренде.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Закупай в таком порядке</h3>
+      <p>Сначала <b>инструмент и стёкла</b> — без них вообще нельзя работать. Потом <b>экраны</b> на 3–4 ходовые модели — это твой главный источник чека. Плоттер и остальные стёкла — когда увидишь, какие модели реально приносят клиентов в вашем районе. Не закупай «на всякий случай» — деньги должны крутиться, а не лежать на полке молью побитые.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Как найти первых клиентов</h3>
+      <p>Работает связка: страница в Instagram/Telegram с фото «до/после» + вступление в местные группы города (Ирпень/Буча обычно есть Viber- и Telegram-чаты «Барахолка», «Оголошення», группы в Telegram по району) + пост с адресом и телефоном. Плюс просто хорошая вывеска у дороги — для оффлайн-точки это часто даёт больше первых клиентов, чем реклама.</p>
+      <p>Дай первым 10–20 клиентам небольшую скидку или бонус (например, плёнка в подарок при замене экрана) — сарафанное радио в маленьком городе решает всё.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Ценообразование</h3>
+      <p>Не гонись за самой низкой ценой в районе — на старте это ловушка: работаешь в ноль, а клиент потом всё равно уходит к тому, кто дешевле на 20 ₴. Ставь цену чуть ниже среднерыночной, но упирай на скорость (замена при клиенте) и гарантию на работу (например, 14–30 дней на замену экрана/стекла) — это продаёт лучше цены.</p>
+    </div>
+
+    <div class="glass">
+      <h3>Разделение труда вдвоём</h3>
+      <p>Определитесь заранее, кто отвечает за что: один — плоттер/стёкла/приём клиентов (не требует глубоких навыков пайки), второй — разборка/замена экранов/более сложный ремонт. Так меньше простоя и меньше шансов, что оба одновременно не знают, как чинить конкретную поломку.</p>
+    </div>
+
+    <ul class="checklist">
+      <li><b>Частые ошибки новичков:</b> экономят на экранах (получают возвраты и плохие отзывы), не пробивают чеки первое время «по-тихому» (штраф прилетает внезапно), берут стёкла на 50 моделей сразу вместо 10 ходовых, не закладывают резерв и кассуют в ноль в первый же форс-мажор.</li>
+      <li><b>Обязательно с первого дня:</b> веди простую таблицу доходов/расходов (можно в Google Sheets) — не для налоговой, а для себя, чтобы видеть, что реально приносит прибыль, а что просто съедает время.</li>
+      <li><b>Через 2–3 месяца:</b> посчитайте, какая услуга (стёкла, экраны, чистка/софт, аксессуары) даёт больше всего прибыли на час работы — и смещайте фокус закупок туда.</li>
+    </ul>
+  </section>
+
+  <!-- TAB 11: ЗАКЛЮЧЕНИЕ -->
+  <section class="panel" id="t11">
+    <h2 class="htitle"><svg><use href="#i-flag"/></svg>Заключение</h2>
+    <p class="hsub">Коротко — всё, что нужно держать в голове перед стартом.</p>
+
+    <div class="glass">
+      <h3>Ключевые цифры</h3>
+      <div class="rows">
+        <div class="row"><span class="l">Стартовый капитал</span><span class="v">54 000 ₴</span></div>
+        <div class="row"><span class="l">Обязательные платежи (группа 2)</span><span class="v">~4 500 ₴/мес</span></div>
+        <div class="row"><span class="l">Касса (ПРРО)</span><span class="v">~249 ₴/мес</span></div>
+        <div class="row"><span class="l">Лучший вариант аренды</span><span class="v">Ирпень, рынок (3 мес бесплатно)</span></div>
+        <div class="row"><span class="l">Окупаемость плоттера</span><span class="v">40–60 продаж плёнки</span></div>
+      </div>
+    </div>
+
+    <div class="glass">
+      <h3>Реалистичный план на первые 3 месяца</h3>
+      <p><b>Месяц 1:</b> ФОП оформлен, точка на рынке в Ирпене (аренда по акции — бесплатно), закуплен инструмент/стёкла/экраны, первые клиенты через соцсети и сарафан.</p>
+      <p><b>Месяц 2:</b> смотрите, что продаётся лучше — докупаете под спрос, при наличии прибыли берёте плоттер.</p>
+      <p><b>Месяц 3:</b> аренда по акции заканчивается — к этому моменту точка должна уже приносить достаточно, чтобы платить обычную аренду + налоги без напряга.</p>
+    </div>
+
+    <div class="note"><svg><use href="#i-alert"/></svg><span><b>Главное:</b> не пытайтесь закрыть всё и сразу в первый месяц. Экраны и стёкла — обязательный минимум, всё остальное (плоттер, широкий ассортимент, второй мастер) — докручивается по ходу, когда точка уже приносит деньги, а не съедает последние.</span></div>
+
+    <div class="glass">
+      <h3>Дальше — по вкладкам</h3>
+      <p>Весь файл — твоя рабочая шпаргалка на первые месяцы: закупки (вкладки 1–5), аренда, ФОП/налоги, юридика для 17 лет и советы. Возвращайся сюда по ходу открытия, если что-то забудется — тут всё со ссылками и цифрами.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>Собрано по открытым прайсам украинских поставщиков, налоговым ставкам 2026 года и нормам Цивільного/Сімейного кодексу України, июль 2026. Цены и условия могут отличаться — уточняй у менеджеров/нотариуса/ЦНАП при обращении.</footer>
+
+<script>
+  const buttons = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.panel');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      btn.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+</script>
+
+</body>
+</html>
